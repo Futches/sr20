@@ -10,8 +10,7 @@ router = APIRouter()
 # Initialize services
 vector_store = VectorStore(
     persist_directory=settings.CHROMA_PERSIST_DIR,
-    collection_name=settings.COLLECTION_NAME,
-    embedding_model=settings.EMBEDDING_MODEL
+    collection_name=settings.COLLECTION_NAME
 )
 
 qa_service = QAService(vector_store=vector_store)

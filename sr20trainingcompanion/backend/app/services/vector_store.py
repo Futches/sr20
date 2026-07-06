@@ -1,7 +1,6 @@
 import chromadb
 from chromadb.config import Settings
 from typing import List, Dict, Any, Optional
-from sentence_transformers import SentenceTransformer
 import json
 from pathlib import Path
 
@@ -9,14 +8,17 @@ from pathlib import Path
 class VectorStore:
     """Service for managing vector embeddings and semantic search using ChromaDB."""
 
-    def __init__(self, persist_directory: str, collection_name: str, embedding_model: str = "all-MiniLM-L6-v2"):
+    def __init__(self, persist_directory: str, collection_name: str):
         """
         Initialize vector store.
+
+        Uses ChromaDB's bundled lightweight ONNX embedding function rather than
+        loading a separate PyTorch model, to keep memory usage low on small
+        hosting instances.
 
         Args:
             persist_directory: Directory to persist ChromaDB data
             collection_name: Name of the collection
-            embedding_model: HuggingFace model for embeddings
         """
         self.persist_directory = Path(persist_directory)
         self.persist_directory.mkdir(parents=True, exist_ok=True)
@@ -27,10 +29,7 @@ class VectorStore:
             settings=Settings(anonymized_telemetry=False)
         )
 
-        # Initialize embedding model
-        self.embedding_model = SentenceTransformer(embedding_model)
-
-        # Get or create collection
+        # Get or create collection (uses ChromaDB's default embedding function)
         self.collection = self.client.get_or_create_collection(
             name=collection_name,
             metadata={"hnsw:space": "cosine"}
@@ -60,9 +59,6 @@ class VectorStore:
         if ids is None:
             ids = [f"doc_{i}_{hash(text)}" for i, text in enumerate(texts)]
 
-        # Generate embeddings
-        embeddings = self.embedding_model.encode(texts).tolist()
-
         # Convert metadata to strings (ChromaDB requirement)
         processed_metadatas = []
         for metadata in metadatas:
@@ -74,9 +70,8 @@ class VectorStore:
                     processed_metadata[key] = str(value)
             processed_metadatas.append(processed_metadata)
 
-        # Add to collection
+        # Add to collection (ChromaDB embeds the text automatically)
         self.collection.add(
-            embeddings=embeddings,
             documents=texts,
             metadatas=processed_metadatas,
             ids=ids
@@ -101,12 +96,9 @@ class VectorStore:
         Returns:
             List of search results with documents, metadata, and distances
         """
-        # Generate query embedding
-        query_embedding = self.embedding_model.encode(query).tolist()
-
-        # Search
+        # Search (ChromaDB embeds the query text automatically)
         results = self.collection.query(
-            query_embeddings=[query_embedding],
+            query_texts=[query],
             n_results=n_results,
             where=filter_metadata
         )

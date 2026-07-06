@@ -36,7 +36,6 @@ class Settings(BaseSettings):
     # Vector Database
     CHROMA_PERSIST_DIR: str = "./chroma_db"
     COLLECTION_NAME: str = "sr20_training_docs"
-    EMBEDDING_MODEL: str = "all-MiniLM-L6-v2"
 
     class Config:
         env_file = ".env"
