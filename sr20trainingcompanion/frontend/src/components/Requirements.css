@@ -1,0 +1,6 @@
+.requirement-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-shrink: 0;
+}
